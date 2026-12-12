@@ -353,6 +353,7 @@ output { color: var(--ink); font-weight: 600; }
   cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.12);
 }
 .map-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.map-note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
 
 /* ---------- helper layers ---------- */
 .legend-title-2 { margin-top: 12px; }
