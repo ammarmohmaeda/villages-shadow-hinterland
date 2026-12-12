@@ -345,10 +345,21 @@ output { color: var(--ink); font-weight: 600; }
 .tag-hinter { background: var(--hinter); }
 .tag-mixed { background: var(--mixed); }
 
+.map-wrap { position: relative; }
+.map-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 500;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink);
+  cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+.map-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+
 /* ---------- helper layers ---------- */
 .legend-title-2 { margin-top: 12px; }
 .legend-layers { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .legend-layers label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.legend-static { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 2px 0; }
+.swatch-band { background: rgba(201, 154, 46, 0.18); border: 1.5px solid #B8891C; border-radius: 3px; }
 .swatch-road { background: #B4552B; height: 3px; border-radius: 2px; width: 18px; }
 .swatch-ind { background: #5B6B7A; border: 1px solid #2F3B47; }
 
