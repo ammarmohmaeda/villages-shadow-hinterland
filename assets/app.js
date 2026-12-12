@@ -58,7 +58,11 @@ function initMap(data, context) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
 
-  L.geoJSON(context.band, { style: { color: '#C99A2E', weight: 2, fill: false, dashArray: '7 4' }, interactive: false }).addTo(map);
+  // the 20 km ring: light fill plus a defined edge, drawn under the villages
+  L.geoJSON(context.band, {
+    style: { color: '#B8891C', weight: 2, opacity: 0.95, fill: true, fillColor: '#C99A2E', fillOpacity: 0.16 },
+    interactive: false,
+  }).addTo(map);
   L.geoJSON(context.cairo, { style: { color: '#111111', weight: 1.6, fill: false, dashArray: '7 3' }, interactive: false }).addTo(map);
 
   L.geoJSON(data, {
@@ -72,12 +76,23 @@ function initMap(data, context) {
     },
   }).addTo(map);
 
-  const near = data.features.filter((f) => f.properties.d <= 15);
-  map.fitBounds(L.geoJSON(near.length ? near : data.features).getBounds(), { padding: [24, 24], maxZoom: 11 });
+  // first load: the whole 20 km ring, so the band, the Cairo edge and the villages are in frame together
+  const ringLayer = L.geoJSON(context.band);
+  const fitRing = () => map.fitBounds(ringLayer.getBounds(), { padding: [16, 16] });
+  fitRing();
+
+  // "عرض القرى" zooms to the village cluster for detail
+  const villageBounds = () => {
+    const near = data.features.filter((f) => f.properties.d <= 15);
+    return L.geoJSON(near.length ? near : data.features).getBounds();
+  };
+  window.fitVillages = () => map.fitBounds(villageBounds(), { padding: [24, 24], maxZoom: 11 });
+  const btn = document.getElementById('fit-villages');
+  if (btn) btn.addEventListener('click', () => window.fitVillages());
   map.attributionControl.setPrefix(false);
 
-  requestAnimationFrame(() => map.invalidateSize());
-  window.addEventListener('load', () => map.invalidateSize());
+  requestAnimationFrame(() => { map.invalidateSize(); fitRing(); });
+  window.addEventListener('load', () => { map.invalidateSize(); fitRing(); });
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map'));
   }
