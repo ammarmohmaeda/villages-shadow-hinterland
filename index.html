@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قرى الظل والظهير حول القاهرة في نطاق 20 كم</title>
+<meta name="description" content="خريطة تفاعلية لتصنيف 187 وحدة (قرية وشياخة) داخل نطاق 20 كم حول محافظة القاهرة: 34 قرية ظل و116 قرية ظهير و37 مختلطة، بأرقام تعداد 2017، مع لوحة مؤشرات وجدول بيانات قابل للتنزيل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="head">
+  <p class="eyebrow">تكليف مقرر الجغرافيا — جامعة عين شمس، كلية الآداب، قسم الجغرافيا</p>
+  <h1>قرى الظل والظهير حول القاهرة في نطاق 20 كم</h1>
+  <p class="lede">
+    تصنيف القرى الواقعة في حزام بعرض 20 كم حول محافظة القاهرة: قرى الظل تعتمد على خدمات المدينة ووظائفها،
+    وقرى الظهير تؤدي دورًا مساندًا لها من خلال الإنتاج الزراعي في الأغلب.
+  </p>
+</header>
+
+<main class="layout">
+
+  <section class="map-panel" aria-label="الخريطة التفاعلية">
+    <div class="toolbar">
+      <div class="field search-field">
+        <label for="search">ابحث باسم القرية</label>
+        <input id="search" type="search" placeholder="مثال: كرداسة" autocomplete="off">
+        <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+      </div>
+
+      <div class="field">
+        <label for="district">المركز أو القسم</label>
+        <select id="district">
+          <option value="">كل المراكز والأقسام</option>
+        </select>
+      </div>
+
+      <div class="field field-wide">
+        <span class="label">الفئة</span>
+        <div class="chips" role="group" aria-label="تصفية حسب الفئة">
+          <button class="chip" data-class="ظل" aria-pressed="true"><span class="dot dot-shadow"></span>ظل</button>
+          <button class="chip" data-class="ظهير" aria-pressed="true"><span class="dot dot-hinter"></span>ظهير</button>
+          <button class="chip" data-class="مختلطة" aria-pressed="true"><span class="dot dot-mixed"></span>مختلطة</button>
+        </div>
+      </div>
+
+      <div class="field field-wide range-field">
+        <label for="distance">أقصى بعد عن وسط القاهرة: <output id="distance-out">— كم</output></label>
+        <input id="distance" type="range" min="0" max="60" step="1" value="60">
+      </div>
+    </div>
+
+    <div class="map-wrap">
+      <div id="map" role="application" aria-label="خريطة القرى"></div>
+    </div>
+
+    <div class="legend" aria-label="مفتاح الخريطة">
+      <p class="legend-title">مفتاح الخريطة</p>
+      <ul>
+        <li><button class="legend-item" data-class="ظل" aria-pressed="true"><span class="swatch swatch-shadow"></span>قرى الظل <b data-count="ظل">0</b></button></li>
+        <li><button class="legend-item" data-class="ظهير" aria-pressed="true"><span class="swatch swatch-hinter"></span>قرى الظهير <b data-count="ظهير">0</b></button></li>
+        <li><button class="legend-item" data-class="مختلطة" aria-pressed="true"><span class="swatch swatch-mixed"></span>قرى مختلطة <b data-count="مختلطة">0</b></button></li>
+      </ul>
+      <p class="legend-note">اضغط على أي فئة لإظهارها أو إخفائها.</p>
+      <p class="legend-title legend-title-2">طبقات مساعدة</p>
+      <ul class="legend-layers">
+        <li><label><input type="checkbox" id="layer-roads"> <span class="swatch swatch-road"></span>الطرق الرئيسية (سريع / رئيسي)</label></li>
+        <li><label><input type="checkbox" id="layer-ind"> <span class="swatch swatch-ind"></span>المناطق الصناعية</label></li>
+      </ul>
+      <p class="legend-note">الطرق: motorway وtrunk وprimary. الصناعة: landuse=industrial من OpenStreetMap.</p>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <aside class="side" aria-label="لوحة المؤشرات">
+
+    <section class="card kpis">
+      <h2>الأرقام الأساسية</h2>
+      <dl class="kpi-grid">
+        <div><dt>عدد القرى</dt><dd id="kpi-count">—</dd></div>
+        <div><dt>إجمالي السكان (تعداد 2017)</dt><dd id="kpi-pop">—</dd></div>
+        <div><dt>قرى الظل</dt><dd id="kpi-shadow">—</dd></div>
+        <div><dt>قرى الظهير</dt><dd id="kpi-hinter">—</dd></div>
+      </dl>
+      <p class="note">أرقام السكان من التعداد العام للسكان والإسكان والمنشآت 2017 (ليلة 18 أبريل 2017)، وهي عدد أفراد الأسر في كل وحدة. وتقدير WorldPop 2020 يظهر في جدول القرى كعمود منفصل. الأرقام محسوبة من القرى المعروضة الآن.</p>
+    </section>
+
+    <section class="card">
+      <h2>توزيع القرى على الفئات</h2>
+      <div class="chart-box chart-donut"><canvas id="chart-class" aria-label="رسم دائري لعدد القرى في كل فئة" role="img"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>توزيع المسافة عن وسط القاهرة</h2>
+      <div class="chart-box chart-bars"><canvas id="chart-dist" aria-label="رسم أعمدة لتوزيع القرى حسب المسافة عن وسط القاهرة" role="img"></canvas></div>
+      <p class="note">عدد القرى في كل نطاق مسافة (5 كم).</p>
+    </section>
+
+    <section class="card compare">
+      <h2>الظل مقابل الظهير</h2>
+      <div class="cmp" data-metric="built">
+        <p class="cmp-title">نسبة المباني داخل القرية</p>
+        <div class="bar-row"><span>ظل</span><div class="bar"><i class="fill-shadow"></i></div><b class="v-shadow">—</b></div>
+        <div class="bar-row"><span>ظهير</span><div class="bar"><i class="fill-hinter"></i></div><b class="v-hinter">—</b></div>
+      </div>
+      <div class="cmp" data-metric="crop">
+        <p class="cmp-title">نسبة الأراضي الزراعية</p>
+        <div class="bar-row"><span>ظل</span><div class="bar"><i class="fill-shadow"></i></div><b class="v-shadow">—</b></div>
+        <div class="bar-row"><span>ظهير</span><div class="bar"><i class="fill-hinter"></i></div><b class="v-hinter">—</b></div>
+      </div>
+      <div class="cmp" data-metric="density">
+        <p class="cmp-title">الكثافة السكانية (نسمة/كم²)</p>
+        <div class="bar-row"><span>ظل</span><div class="bar"><i class="fill-shadow"></i></div><b class="v-shadow">—</b></div>
+        <div class="bar-row"><span>ظهير</span><div class="bar"><i class="fill-hinter"></i></div><b class="v-hinter">—</b></div>
+      </div>
+      <p class="note">المتوسط لكل فئة من قرى الفئة المعروضة.</p>
+    </section>
+
+    <section class="card details" id="details" aria-live="polite">
+      <h2>بطاقة القرية</h2>
+      <p class="empty" id="details-empty">اختر قرية من الخريطة أو من نتائج البحث أو من الجدول لعرض بياناتها.</p>
+      <div id="details-body" hidden>
+        <p class="details-name" id="d-name">—</p>
+        <p class="details-class"><span class="swatch" id="d-swatch"></span><span id="d-class">—</span><span class="details-district" id="d-district"></span></p>
+
+        <div class="indices" aria-label="قيم المؤشرين">
+          <p class="indices-title">لماذا هذه الفئة؟</p>
+          <div class="index-row">
+            <span>مؤشر الظل</span>
+            <div class="bar bar-tall"><i class="fill-shadow" id="d-i1-bar"></i></div>
+            <b id="d-i1">—</b>
+          </div>
+          <div class="index-row">
+            <span>مؤشر الظهير</span>
+            <div class="bar bar-tall"><i class="fill-hinter" id="d-i2-bar"></i></div>
+            <b id="d-i2">—</b>
+          </div>
+          <p class="note">الفئة هي المؤشر الأعلى بفارق يزيد على 0.10؛ وإذا قلّ الفارق عن ذلك تُعد القرية مختلطة.</p>
+        </div>
+
+        <dl class="details-grid">
+          <div><dt>السكان التقديري</dt><dd id="d-pop">—</dd></div>
+          <div><dt>المساحة</dt><dd id="d-area">—</dd></div>
+          <div><dt>الكثافة</dt><dd id="d-dens">—</dd></div>
+          <div><dt>نسبة المباني</dt><dd id="d-built">—</dd></div>
+          <div><dt>نسبة الزراعة</dt><dd id="d-crop">—</dd></div>
+          <div><dt>البعد عن وسط القاهرة</dt><dd id="d-dist">—</dd></div>
+          <div><dt>البعد عن حدود المحافظة</dt><dd id="d-border">—</dd></div>
+          <div><dt>نسبة المساحة داخل النطاق</dt><dd id="d-share">—</dd></div>
+          <div><dt>أقرب طريق رئيسي</dt><dd id="d-road">—</dd></div>
+          <div><dt>أقرب منطقة صناعية</dt><dd id="d-ind">—</dd></div>
+          <div><dt>مواقع صناعية داخل 5 كم</dt><dd id="d-ind5">—</dd></div>
+        </dl>
+
+        <h3 class="census-title">تعداد 2017 <span class="census-date">ليلة 18 أبريل 2017 — عدد أفراد الأسر</span></h3>
+        <dl class="details-grid census-grid">
+          <div><dt>سكان الوحدة</dt><dd id="d-cen-pop">—</dd></div>
+          <div><dt>ذكور</dt><dd id="d-cen-male">—</dd></div>
+          <div><dt>إناث</dt><dd id="d-cen-female">—</dd></div>
+          <div><dt>الأسر</dt><dd id="d-cen-hh">—</dd></div>
+          <div><dt>الكثافة من التعداد</dt><dd id="d-cen-dens">—</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card compare-two">
+      <h2>قارن قريتين</h2>
+      <div class="cmp-selects">
+        <label>القرية الأولى<select id="cmp-a"><option value="">اختر قرية</option></select></label>
+        <label>القرية الثانية<select id="cmp-b"><option value="">اختر قرية</option></select></label>
+      </div>
+      <div id="cmp-body" class="cmp-body" hidden>
+        <table class="cmp-table">
+          <thead><tr><th>المؤشر</th><th id="cmp-head-a">—</th><th id="cmp-head-b">—</th></tr></thead>
+          <tbody id="cmp-rows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="cmp-note">اختر قريتين من القائمتين لعرض أرقامهما جنبًا إلى جنب.</p>
+    </section>
+
+  </aside>
+</main>
+
+<section class="table-section" aria-label="جدول القرى">
+  <div class="table-head">
+    <h2>جدول القرى</h2>
+    <div class="table-tools">
+      <p class="note" id="table-count">—</p>
+      <button type="button" class="btn" id="download-csv">تنزيل الجدول CSV</button>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="villages-table" id="villages-table">
+      <thead>
+        <tr>
+          <th scope="col" class="col-name-head"><button type="button" class="sort" data-key="n">القرية</button></th>
+          <th scope="col"><button type="button" class="sort" data-key="m">المركز</button></th>
+          <th scope="col"><button type="button" class="sort" data-key="c">الفئة</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="cp">سكان 2017</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="ch">أسر 2017</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="d">البعد عن الوسط (كم)</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="rd">الطرق (كم)</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="di">الصناعة (كم)</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="i5">صناعة داخل 5 كم</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="p">تقدير 2020</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="b">المباني %</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="f">الزراعة %</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-key="k">الكثافة</button></th>
+        </tr>
+      </thead>
+      <tbody id="villages-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="method" id="method">
+  <h2>المنهجية</h2>
+
+  <div class="scope-block" aria-label="نطاق الدراسة">
+    <h3>نطاق الدراسة</h3>
+    <p>
+      يشمل العمل محافظة القاهرة <strong>مضافًا إليها حزام بعرض 20 كم حول حدودها</strong>. وتُدرج الوحدة إذا وقعت
+      نقطة تسميتها (مركزها) داخل هذا النطاق، وما وقع خارج النطاق خارج نطاق الدراسة ولا يدخل في أي رقم على الصفحة.
+    </p>
+    <dl class="scope-stats">
+      <div><dt>مساحة النطاق كله</dt><dd>8,438 كم²</dd></div>
+      <div><dt>منها حزام الـ20 كم</dt><dd>5,550 كم²</dd></div>
+      <div><dt>الوحدات داخل النطاق</dt><dd>187</dd></div>
+    </dl>
+  </div>
+
+  <div class="method-grid">
+    <article>
+      <h3>القاعدة</h3>
+      <p>
+        التصنيف مؤشر بديل (proxy) مبني على الغطاء الأرضي والمسافة عن المدينة وعدد السكان، وليس مسحًا ميدانيًا لحركة السكان اليومية إلى العمل ولا لنطاق الخدمات الذي تستخدمه القرية.
+      </p>
+      <p>
+        صُنّفت كل قرية بمؤشرين: مؤشر الظل = 0.5 × (نسبة المباني داخل القرية ÷ 100) + 0.5 × (1 − البعد عن وسط القاهرة ÷ 25)،
+        ومؤشر الظهير = نسبة الأراضي الزراعية داخل القرية ÷ 100. تكون القرية «ظل» إذا زاد مؤشر الظل على مؤشر الظهير بأكثر من 0.10،
+        و«ظهير» إذا زاد مؤشر الظهير بأكثر من 0.10، وإلا فهي «مختلطة» بدل إجبارها على إحدى الفئتين.
+      </p>
+    </article>
+    <article>
+      <h3>البيانات</h3>
+      <p>
+        حدود الوحدات المحلية من قاعدة بيانات التقسيمات الإدارية المصرية (GitHub: Zeyad-Mohamed1/egypt-governorates-cities-villages)،
+        وأسماء الوحدات وأعداد السكان من التعداد العام للسكان والإسكان والمنشآت 2017، جدول 1 (شياخات وقرى) لكل محافظة،
+        والعمود المستخدم هو «عدد أفراد الأسر - جملة». والغطاء الأرضي من ESA WorldCover 2021 بدقة 10 م، وحدود المحافظات من GADM 4.1.
+        ويظهر تقدير WorldPop 2020 (شبكة 100 م) كعمود منفصل للمقارنة، ولا يُدمج مع أرقام التعداد.
+      </p>
+    </article>
+    <article>
+      <h3>حدود العمل</h3>
+      <p>
+        حدود القرى تقريبية لأن مصدرها قاعدة بيانات مجمّعة وليست صادرة عن جهاز الإحصاء، أما الأسماء وأرقام السكان فمن التعداد.
+        كل وحدة في الجدول لها صف تعداد واحد، واستُبعدت وحدة واحدة من قاعدة الحدود (زهران وجابر، مركز البدرشين) لعدم وجود صف لها في التعداد،
+        ووحدة واحدة (الحى والمنشى، مركز الصف) مجموع صفين. والاعتماد على المدينة استدلال مكاني من الموقع ونسبة البناء وليس قياسًا ميدانيًا لحركة السكان إلى العمل.
+        تُدرج القرية إذا وقع مركزها داخل النطاق، وقد يمتد مضلعها خارجه.
+      </p>
+    </article>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>إعداد: عمار محمد — تحليل مكاني على بيانات مفتوحة المصدر، ديسمبر 2026.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
