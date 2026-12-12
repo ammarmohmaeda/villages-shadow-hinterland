@@ -14,7 +14,6 @@
 <body>
 
 <header class="head">
-  <p class="eyebrow">تكليف مقرر الجغرافيا — جامعة عين شمس، كلية الآداب، قسم الجغرافيا</p>
   <h1>قرى الظل والظهير حول القاهرة في نطاق 20 كم</h1>
   <p class="lede">
     تصنيف القرى الواقعة في حزام بعرض 20 كم حول محافظة القاهرة: قرى الظل تعتمد على خدمات المدينة ووظائفها،
@@ -56,6 +55,7 @@
 
     <div class="map-wrap">
       <div id="map" role="application" aria-label="خريطة القرى"></div>
+      <button type="button" class="map-btn" id="fit-villages">عرض القرى</button>
     </div>
 
     <div class="legend" aria-label="مفتاح الخريطة">
@@ -64,6 +64,7 @@
         <li><button class="legend-item" data-class="ظل" aria-pressed="true"><span class="swatch swatch-shadow"></span>قرى الظل <b data-count="ظل">0</b></button></li>
         <li><button class="legend-item" data-class="ظهير" aria-pressed="true"><span class="swatch swatch-hinter"></span>قرى الظهير <b data-count="ظهير">0</b></button></li>
         <li><button class="legend-item" data-class="مختلطة" aria-pressed="true"><span class="swatch swatch-mixed"></span>قرى مختلطة <b data-count="مختلطة">0</b></button></li>
+        <li class="legend-static"><span class="swatch swatch-band"></span>حدود نطاق 20 كم</li>
       </ul>
       <p class="legend-note">اضغط على أي فئة لإظهارها أو إخفائها.</p>
       <p class="legend-title legend-title-2">طبقات مساعدة</p>
@@ -252,7 +253,8 @@
       <p>
         حدود الوحدات المحلية من قاعدة بيانات التقسيمات الإدارية المصرية (GitHub: Zeyad-Mohamed1/egypt-governorates-cities-villages)،
         وأسماء الوحدات وأعداد السكان من التعداد العام للسكان والإسكان والمنشآت 2017، جدول 1 (شياخات وقرى) لكل محافظة،
-        والعمود المستخدم هو «عدد أفراد الأسر - جملة». والغطاء الأرضي من ESA WorldCover 2021 بدقة 10 م، وحدود المحافظات من GADM 4.1، وطبقات الطرق والمناطق الصناعية من OpenStreetMap.
+        والعمود المستخدم هو «عدد أفراد الأسر - جملة». والغطاء الأرضي من ESA WorldCover 2021 بدقة 10 م، وحدود المحافظات من GADM 4.1،
+        وطبقات الطرق والمناطق الصناعية من OpenStreetMap.
         ويظهر تقدير WorldPop 2020 (شبكة 100 م) كعمود منفصل للمقارنة، ولا يُدمج مع أرقام التعداد.
       </p>
     </article>
