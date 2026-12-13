@@ -41,11 +41,21 @@ function isVisible(p) {
     && (!state.district || p.m === state.district);
 }
 
+function ringPopupHtml(z) {
+  return `<div class="popup ring-popup" dir="rtl">
+    <strong>${z.zone}</strong>
+    <div>مساحة النطاق ${dec(z.area)} كم²</div>
+    <div>عدد القرى ${num(z.nvill)}</div>
+    <div>السكان (تعداد 2017) ${num(z.pop)} نسمة</div>
+  </div>`;
+}
+
 function popupHtml(p) {
   return `<div class="popup" dir="rtl">
     <strong>${p.n}</strong>
     <div>${p.c} — ${p.cp == null ? 'لا يوجد رقم تعداد' : num(p.cp) + ' نسمة (تعداد 2017)'}</div>
     <div>مبانٍ ${dec(p.b)}% · زراعة ${dec(p.f)}%</div>
+    <div>نطاق المسافة (ZONE_DIST): ${p.zt}</div>
     <div>البعد عن وسط القاهرة ${dec(p.d)} كم</div>
   </div>`;
 }
@@ -63,13 +73,31 @@ function initMap(data, context) {
     style: { color: '#B8891C', weight: 2, opacity: 0.95, fill: true, fillColor: '#C99A2E', fillOpacity: 0.16 },
     interactive: false,
   }).addTo(map);
+  if (context.rings) {
+    // the five distance bands: dashed dividers for the eye, plus a near-invisible fill layer that takes the click
+    L.geoJSON(context.rings, { style: { color: '#B8891C', weight: 1.1, opacity: 0.7, fill: false, dashArray: '4 4' }, interactive: false }).addTo(map);
+    L.geoJSON(context.rings, {
+      style: () => ({ color: '#B8891C', weight: 2, opacity: 0, fill: true, fillColor: '#C99A2E', fillOpacity: 0.03 }),
+      onEachFeature: (feature, layer) => {
+        layer.bindTooltip('اضغط لعرض بيانات ' + feature.properties.zone, { direction: 'top', sticky: true });
+        layer.on('mouseover', () => layer.setStyle({ color: '#8A6A12', opacity: 1, weight: 2.8, fillColor: '#E0B04A', fillOpacity: 0.3 }));
+        layer.on('mouseout', () => layer.setStyle({ opacity: 0, weight: 2, fillOpacity: 0.03 }));
+        layer.on('click', (e) => {
+          L.popup({ autoPan: true })
+            .setLatLng(e.latlng)
+            .setContent(ringPopupHtml(feature.properties))
+            .openOn(map);
+        });
+      },
+    }).addTo(map);
+  }
   L.geoJSON(context.cairo, { style: { color: '#111111', weight: 1.6, fill: false, dashArray: '7 3' }, interactive: false }).addTo(map);
 
   L.geoJSON(data, {
     style: styleFor,
     onEachFeature: (feature, layer) => {
       const p = feature.properties;
-      layer.bindTooltip(p.n + ' — ' + p.c, { direction: 'top', sticky: true });
+      layer.bindTooltip(p.n + ' — ' + p.c + ' — ' + p.zt, { direction: 'top', sticky: true });
       layer.on('click', () => selectVillage(feature, layer, true));
       feature.__idx = records.length;
       records.push({ feature, layer });
@@ -119,6 +147,7 @@ function selectVillage(feature, layer, zoom) {
   el('details-body').hidden = false;
   el('d-name').textContent = p.n;
   el('d-class').textContent = p.c;
+  el('d-zone').textContent = p.zt;
   el('d-district').textContent = p.m;
   el('d-swatch').className = 'swatch swatch-' + (p.c === 'ظل' ? 'shadow' : p.c === 'ظهير' ? 'hinter' : 'mixed');
   el('d-i1').textContent = p.i1.toFixed(3);
@@ -469,14 +498,16 @@ function renderAll() {
 }
 
 async function boot() {
-  const [geo, context, roadsGeo, indGeo] = await Promise.all([
+  const [geo, context, ringsGeo, roadsGeo, indGeo] = await Promise.all([
     fetch('data/villages.geojson').then((r) => r.json()),
     fetch('data/study_area.json').then((r) => r.json()),
+    fetch('data/rings.json').then((r) => r.json()).catch(() => null),
     fetch('data/roads.json').then((r) => r.json()).catch(() => null),
     fetch('data/industrial.json').then((r) => r.json()).catch(() => null),
   ]);
 
   features = geo.features;
+  context.rings = ringsGeo;
   initMap(geo, context);
   if (typeof Chart !== 'undefined') {
     initCharts();
