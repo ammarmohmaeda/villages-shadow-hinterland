@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>قرى الظل والظهير حول القاهرة في نطاق 20 كم</title>
-<meta name="description" content="خريطة تفاعلية لتصنيف 187 وحدة (قرية وشياخة) داخل نطاق 20 كم حول محافظة القاهرة: 34 قرية ظل و116 قرية ظهير و37 مختلطة، بأرقام تعداد 2017، مع لوحة مؤشرات وجدول بيانات قابل للتنزيل.">
+<meta name="description" content="خريطة تفاعلية لتصنيف قرى الظل والظهير داخل نطاق 20 كم حول محافظة القاهرة، بأرقام تعداد 2017، مع مفتاح للتبديل بين حدود المحافظة المرفقة وحدود GADM 4.1، ولوحة مؤشرات وجدول بيانات قابل للتنزيل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,6 +24,18 @@
 <main class="layout">
 
   <section class="map-panel" aria-label="الخريطة التفاعلية">
+    <div class="boundary-switch" role="group" aria-label="مفتاح الحدود">
+      <span class="boundary-switch-label">حدود المحافظة</span>
+      <div class="segmented" role="radiogroup" aria-label="اختيار حدود المحافظة">
+        <button type="button" class="seg-btn is-active" data-boundary="his" role="radio" aria-checked="true" aria-pressed="true">
+          حدود مخصصة<span class="seg-sub">الطبقة المرفقة</span>
+        </button>
+        <button type="button" class="seg-btn" data-boundary="gadm" role="radio" aria-checked="false" aria-pressed="false">
+          حدود GADM 4.1<span class="seg-sub">المستوى الأول</span>
+        </button>
+      </div>
+    </div>
+
     <div class="toolbar">
       <div class="field search-field">
         <label for="search">ابحث باسم القرية</label>
@@ -57,7 +69,7 @@
       <div id="map" role="application" aria-label="خريطة القرى"></div>
       <button type="button" class="map-btn" id="fit-villages">عرض القرى</button>
     </div>
-    <p class="map-note">الأشكال على الخريطة هي حدود القرى نفسها وليست نقاطًا، ولون كل شكل هو فئته. والنطاقات الخمسة تُقاس من حدود محافظة القاهرة ومتساوية العرض في كل الاتجاهات؛ والجانب الشرقي الخالي صحراء بلا قرى، وليس نطاقًا ناقصًا. اضغط على أي نطاق لعرض بياناته.</p>
+    <p class="map-note">الأشكال على الخريطة هي حدود القرى نفسها وليست نقاطًا، ولون كل شكل هو فئته. والنطاقات الخمسة تُقاس من حدود المحافظة المختارة في المفتاح أعلى الخريطة (<span id="map-note-boundary">الطبقة المرفقة (cairo_gov_his)</span>) ومتساوية العرض في كل الاتجاهات؛ والجانب الشرقي الخالي صحراء بلا قرى، وليس نطاقًا ناقصًا. اضغط على أي نطاق لعرض بياناته. وحدود المحافظات المجاورة مرسومة بخطوط رقيقة تحت النطاقات، ويعبر نطاق 20 كم في هذه النسخة حدود: <span id="map-note-govs">—</span>. ومفتاح الحدود يبدّل الحدود والنطاقات ومجموعة القرى وكل الأرقام معًا؛ أما تصنيف القرية (CLASS_IX) فلا يتغيّر بالتبديل، لأنه وصف للقرية نفسها وليس للحدود.</p>
 
     <div class="legend" aria-label="مفتاح الخريطة">
       <p class="legend-title">مفتاح الخريطة</p>
@@ -71,13 +83,13 @@
       <p class="legend-note">اضغط على أي فئة لإظهارها أو إخفائها.</p>
       <p class="legend-title legend-title-2">نطاق المسافة عن حدود القاهرة (ZONE_DIST)</p>
       <ul class="legend-zones">
-        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظل (0-1 كم)</li>
-        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (1-5 كم)</li>
-        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (5-10 كم)</li>
-        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (10-15 كم)</li>
-        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (15-20 كم)</li>
+        <li class="legend-static"><span class="ring-chip ring-0-1"></span>كرة الظل (0-1 كم)</li>
+        <li class="legend-static"><span class="ring-chip ring-1-5"></span>كرة الظهير (1-5 كم)</li>
+        <li class="legend-static"><span class="ring-chip ring-5-10"></span>كرة الظهير (5-10 كم)</li>
+        <li class="legend-static"><span class="ring-chip ring-10-15"></span>كرة الظهير (10-15 كم)</li>
+        <li class="legend-static"><span class="ring-chip ring-15-20"></span>كرة الظهير (15-20 كم)</li>
       </ul>
-      <p class="legend-note">الخطوط المتقطعة على الخريطة تفصل هذه النطاقات الخمسة.</p>
+      <p class="legend-note" id="legend-boundary-note">لكل نطاق لونه وحدّه الغامق. الخط المتصل الغامق هو حدود المحافظة المختارة في المفتاح أعلى الخريطة، وهي التي بُنيت عليها النطاقات والأرقام المعروضة الآن.</p>
       <p class="legend-title legend-title-2">طبقات مساعدة</p>
       <ul class="legend-layers">
         <li><label><input type="checkbox" id="layer-roads"> <span class="swatch swatch-road"></span>الطرق الرئيسية (سريع / رئيسي)</label></li>
@@ -236,15 +248,16 @@
 
   <div class="scope-block" aria-label="نطاق الدراسة">
     <h3>نطاق الدراسة</h3>
-    <p>
+    <p id="scope-text">
       النطاق التحليلي هو <strong>الحلقة المحيطة بمحافظة القاهرة بعرض 20 كم خارج حدودها</strong>، ولا تدخل المحافظة نفسها
       في التحليل. تُدرج الوحدة إذا وقعت نقطة تسميتها (مركزها) داخل هذه الحلقة، وما وقع خارجها خارج نطاق الدراسة
-      ولا يدخل في أي رقم على الصفحة.
+      ولا يدخل في أي رقم على الصفحة. وحدود المحافظة هنا هي <strong>الطبقة المرفقة (cairo_gov_his)</strong>؛
+      والحد الآخر متاح من مفتاح الحدود أعلى الخريطة، وتُحسب كل الأرقام من جديد عند التبديل.
     </p>
     <dl class="scope-stats">
-      <div><dt>مساحة الحلقة (خارج القاهرة)</dt><dd>5,550 كم²</dd></div>
-      <div><dt>الوحدات داخل الحلقة</dt><dd>187</dd></div>
-      <div><dt>وحدات داخل حدود القاهرة</dt><dd>0</dd></div>
+      <div><dt id="scope-area-lbl">مساحة الحلقة (خارج حدود الطبقة)</dt><dd id="scope-area">8,655.9 كم²</dd></div>
+      <div><dt>الوحدات داخل الحلقة</dt><dd id="scope-units">171</dd></div>
+      <div><dt id="scope-inside-lbl">وحدات داخل الحدود (مستبعدة)</dt><dd id="scope-inside">16</dd></div>
     </dl>
   </div>
 
@@ -265,7 +278,7 @@
       <p>
         حدود الوحدات المحلية من قاعدة بيانات التقسيمات الإدارية المصرية (GitHub: Zeyad-Mohamed1/egypt-governorates-cities-villages)،
         وأسماء الوحدات وأعداد السكان من التعداد العام للسكان والإسكان والمنشآت 2017، جدول 1 (شياخات وقرى) لكل محافظة،
-        والعمود المستخدم هو «عدد أفراد الأسر - جملة». والغطاء الأرضي من ESA WorldCover 2021 بدقة 10 م، وحدود المحافظات من GADM 4.1،
+        والعمود المستخدم هو «عدد أفراد الأسر - جملة». والغطاء الأرضي من ESA WorldCover 2021 بدقة 10 م، وحدود المحافظة من الطبقة المرفقة مع المشروع (وليست GADM 4.1)،
         وطبقات الطرق والمناطق الصناعية من OpenStreetMap.
         ويظهر تقدير WorldPop 2020 (شبكة 100 م) كعمود منفصل للمقارنة، ولا يُدمج مع أرقام التعداد.
       </p>
