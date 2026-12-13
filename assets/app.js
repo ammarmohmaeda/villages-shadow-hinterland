@@ -1,8 +1,23 @@
 /* قرى الظل والظهير — خريطة تفاعلية ولوحة مؤشرات وجدول
-   كل رقم في الصفحة يُحسب من ملف البيانات data/villages.geojson */
+   كل رقم في الصفحة يُحسب من بيانات الحدود المختارة: data/v_his.json و data/v_gadm.json مع ملف القرى المقابل لكل منهما */
 
 const CLASSES = ['ظل', 'ظهير', 'مختلطة'];
 const COLORS = { 'ظل': '#C0392B', 'ظهير': '#1E7A3C', 'مختلطة': '#8E7CC3' };
+// five bands, five hues kept clear of the three class colours (red, green, purple)
+const RING_COLORS = {
+  '0-1':   { line: '#1E5AA8', fill: '#1E5AA8', fillOpacity: 0.13 },
+  '1-5':   { line: '#0E8F8F', fill: '#0E8F8F', fillOpacity: 0.13 },
+  '5-10':  { line: '#B58900', fill: '#B58900', fillOpacity: 0.15 },
+  '10-15': { line: '#8C5A2B', fill: '#8C5A2B', fillOpacity: 0.13 },
+  '15-20': { line: '#4A5568', fill: '#4A5568', fillOpacity: 0.13 },
+};
+const BOUNDARIES = {
+  his:  { key: 'his',  label: 'حدود مخصصة',   long: 'الطبقة المرفقة (cairo_gov_his)', file: 'data/v_his.json',  villages: 'data/villages_his.geojson' },
+  gadm: { key: 'gadm', label: 'حدود GADM 4.1', long: 'GADM 4.1 (المستوى الأول)',       file: 'data/v_gadm.json', villages: 'data/villages_gadm.geojson' },
+};
+const versions = {};
+let activeKey = 'his';
+
 const nf = new Intl.NumberFormat('en-US');
 const nf1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const num = (n) => nf.format(Math.round(n));
@@ -60,70 +75,168 @@ function popupHtml(p) {
   </div>`;
 }
 
-function initMap(data, context) {
+function initMapShell() {
   map = L.map('map', { zoomControl: true, scrollWheelZoom: true });
-
+  // a view must exist before any layer is added; the real framing comes from fitToBand()
+  map.setView([30.05, 31.30], 9);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
-
-  // the 20 km ring: light fill plus a defined edge, drawn under the villages
-  L.geoJSON(context.band, {
-    style: { color: '#B8891C', weight: 2, opacity: 0.95, fill: true, fillColor: '#C99A2E', fillOpacity: 0.16 },
-    interactive: false,
-  }).addTo(map);
-  if (context.rings) {
-    // the five distance bands: dashed dividers for the eye, plus a near-invisible fill layer that takes the click
-    L.geoJSON(context.rings, { style: { color: '#B8891C', weight: 1.1, opacity: 0.7, fill: false, dashArray: '4 4' }, interactive: false }).addTo(map);
-    L.geoJSON(context.rings, {
-      style: () => ({ color: '#B8891C', weight: 2, opacity: 0, fill: true, fillColor: '#C99A2E', fillOpacity: 0.03 }),
-      onEachFeature: (feature, layer) => {
-        layer.bindTooltip('اضغط لعرض بيانات ' + feature.properties.zone, { direction: 'top', sticky: true });
-        layer.on('mouseover', () => layer.setStyle({ color: '#8A6A12', opacity: 1, weight: 2.8, fillColor: '#E0B04A', fillOpacity: 0.3 }));
-        layer.on('mouseout', () => layer.setStyle({ opacity: 0, weight: 2, fillOpacity: 0.03 }));
-        layer.on('click', (e) => {
-          L.popup({ autoPan: true })
-            .setLatLng(e.latlng)
-            .setContent(ringPopupHtml(feature.properties))
-            .openOn(map);
-        });
-      },
-    }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  const govPane = map.createPane('govs');
+  govPane.style.zIndex = 320;   // under the rings (overlay pane 400) so the bands stay readable
+  window.addEventListener('load', () => { map.invalidateSize(); fitToBand(activeKey); });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map'));
   }
-  L.geoJSON(context.cairo, { style: { color: '#111111', weight: 1.6, fill: false, dashArray: '7 3' }, interactive: false }).addTo(map);
+}
 
-  L.geoJSON(data, {
+/* build one boundary version: its rings, its boundary, its villages. Nothing is added to the map here. */
+function buildVersion(key, geo, bundle) {
+  const layers = [];
+  layers.push(L.geoJSON(bundle.band, {
+    style: { color: '#B8891C', weight: 1.2, opacity: 0.5, fill: true, fillColor: '#C99A2E', fillOpacity: 0.05 },
+    interactive: false,
+  }));
+  layers.push(L.geoJSON(bundle.rings, {
+    style: (f) => {
+      const c = RING_COLORS[f.properties.band] || RING_COLORS['0-1'];
+      return { color: c.line, weight: 2.4, opacity: 1, fill: true, fillColor: c.fill, fillOpacity: c.fillOpacity };
+    },
+    interactive: false,
+  }));
+  layers.push(L.geoJSON(bundle.rings, {
+    style: () => ({ color: '#000000', weight: 2, opacity: 0, fill: true, fillColor: '#000000', fillOpacity: 0.01 }),
+    onEachFeature: (feature, layer) => {
+      const c = RING_COLORS[feature.properties.band] || RING_COLORS['0-1'];
+      layer.bindTooltip('اضغط لعرض بيانات ' + feature.properties.zone, { direction: 'top', sticky: true });
+      layer.on('mouseover', () => layer.setStyle({ color: c.line, opacity: 1, weight: 3.4, fillColor: c.fill, fillOpacity: Math.min(0.42, c.fillOpacity + 0.2) }));
+      layer.on('mouseout', () => layer.setStyle({ color: '#000000', opacity: 0, weight: 2, fillOpacity: 0.01 }));
+      layer.on('click', (e) => {
+        L.popup({ autoPan: true }).setLatLng(e.latlng).setContent(ringPopupHtml(feature.properties)).openOn(map);
+      });
+    },
+  }));
+  if (bundle.govs) {
+    layers.push(L.geoJSON(bundle.govs, {
+      pane: 'govs',
+      style: { color: '#7C7767', weight: 1.3, opacity: 0.9, fill: false },
+      interactive: false,
+    }));
+    bundle.govs.features.forEach((f) => {
+      const p = f.properties;
+      layers.push(L.marker([p.ly, p.lx], {
+        icon: L.divIcon({ className: 'gov-label', html: '<span>' + p.n + '</span>', iconSize: [0, 0] }),
+        interactive: false, keyboard: false,
+      }));
+    });
+  }
+  layers.push(L.geoJSON(bundle.boundary, {
+    style: { color: '#1F2937', weight: 2.6, opacity: 1, fill: false }, interactive: false,
+  }));
+
+  const recs = [];
+  L.geoJSON(geo, {
     style: styleFor,
     onEachFeature: (feature, layer) => {
       const p = feature.properties;
       layer.bindTooltip(p.n + ' — ' + p.c + ' — ' + p.zt, { direction: 'top', sticky: true });
       layer.on('click', () => selectVillage(feature, layer, true));
-      feature.__idx = records.length;
-      records.push({ feature, layer });
+      feature.__idx = recs.length;
+      recs.push({ feature, layer });
     },
-  }).addTo(map);
+  });
+  return { key, bundle, features: geo.features, records: recs, layers };
+}
 
-  // first load: the whole 20 km ring, so the band, the Cairo edge and the villages are in frame together
-  const ringLayer = L.geoJSON(context.band);
-  const fitRing = () => map.fitBounds(ringLayer.getBounds(), { padding: [16, 16] });
-  fitRing();
+function fitToBand(key) {
+  const v = versions[key];
+  if (!v || !map) return;
+  map.fitBounds(L.geoJSON(v.bundle.band).getBounds(), { padding: [34, 34] });
+}
 
-  // "عرض القرى" zooms to the village cluster for detail
-  const villageBounds = () => {
-    const near = data.features.filter((f) => f.properties.d <= 15);
-    return L.geoJSON(near.length ? near : data.features).getBounds();
-  };
-  window.fitVillages = () => map.fitBounds(villageBounds(), { padding: [24, 24], maxZoom: 11 });
-  const btn = document.getElementById('fit-villages');
-  if (btn) btn.addEventListener('click', () => window.fitVillages());
-  map.attributionControl.setPrefix(false);
+function populateDistricts() {
+  const sel = el('district');
+  const names = [...new Set(features.map((f) => f.properties.m))].sort((a, b) => a.localeCompare(b, 'ar'));
+  sel.innerHTML = '<option value="">كل المراكز والأقسام</option>' + names.map((d) => `<option value="${d}">${d}</option>`).join('');
+  if (!names.includes(state.district)) state.district = '';
+  sel.value = state.district;
+}
 
-  requestAnimationFrame(() => { map.invalidateSize(); fitRing(); });
-  window.addEventListener('load', () => { map.invalidateSize(); fitRing(); });
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map'));
+function updateScope(bundle) {
+  const s = bundle.stats;
+  const set = (id, v) => { const n = el(id); if (n) n.textContent = v; };
+  set('scope-area', dec(s.ring_area) + ' كم²');
+  set('scope-units', num(s.nvill));
+  set('scope-inside', num(s.ninside));
+  set('scope-area-lbl', 'مساحة الحلقة (خارج ' + (bundle.key === 'his' ? 'حدود الطبقة' : 'حدود GADM 4.1') + ')');
+  set('scope-inside-lbl', 'وحدات داخل الحدود (مستبعدة)');
+  const p = el('scope-text');
+  if (p) {
+    p.innerHTML = 'النطاق التحليلي هو <strong>الحلقة المحيطة بمحافظة القاهرة بعرض 20 كم خارج حدودها</strong>، ولا تدخل المحافظة نفسها في التحليل. '
+      + 'تُدرج الوحدة إذا وقعت نقطة تسميتها (مركزها) داخل هذه الحلقة، وما وقع خارجها خارج نطاق الدراسة ولا يدخل في أي رقم على الصفحة. '
+      + 'وحدود المحافظة هنا هي <strong>' + bundle.long + '</strong>؛ والحد الآخر متاح من مفتاح الحدود أعلى الخريطة، وتُحسب كل الأرقام من جديد عند التبديل.';
   }
+  const note = el('legend-boundary-note');
+  if (note) {
+    note.textContent = 'الخط المتصل الغامق هو ' + bundle.long + '، وهي التي بُنيت عليها النطاقات والأرقام المعروضة الآن.';
+  }
+  const mapNote = el('map-note-boundary');
+  if (mapNote) mapNote.textContent = bundle.long;
+  const govNote = el('map-note-govs');
+  if (govNote) govNote.textContent = (bundle.gov_names || []).join('، ');
+  document.title = 'قرى الظل والظهير حول القاهرة في نطاق 20 كم — ' + bundle.label;
+  const seg = document.querySelectorAll('[data-boundary]');
+  seg.forEach((b) => {
+    const on = b.dataset.boundary === bundle.key;
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('is-active', on);
+  });
+}
+
+function activateBoundary(key, opts = {}) {
+  const next = versions[key];
+  if (!next) return;
+  const prev = versions[activeKey];
+  if (prev && prev !== next) {
+    prev.layers.forEach((l) => { if (map.hasLayer(l)) map.removeLayer(l); });
+    prev.records.forEach((r) => { if (map.hasLayer(r.layer)) map.removeLayer(r.layer); });
+  }
+  activeKey = key;
+  features = next.features;
+  records = next.records;
+  next.layers.forEach((l) => { if (!map.hasLayer(l)) l.addTo(map); });
+
+  state.selected = null;
+  el('details-body').hidden = true;
+  el('details-empty').hidden = false;
+  populateDistricts();
+  populateCompare();
+
+  // the distance filter is reset on switch: the two versions have different ranges
+  const maxD = Math.ceil(Math.max(...features.map((f) => f.properties.d)));
+  const slider = el('distance');
+  slider.max = String(maxD);
+  slider.value = String(maxD);
+  state.maxDist = maxD;
+  el('distance-out').textContent = num(maxD) + ' كم';
+
+  renderAll();
+  updateScope(next.bundle);
+  updateUrl(key);
+  if (opts.fit !== false) fitToBand(key);
+}
+
+function readBoundaryFromUrl() {
+  const k = new URLSearchParams(location.search).get('b');
+  return Object.prototype.hasOwnProperty.call(BOUNDARIES, k) ? k : 'his';
+}
+
+function updateUrl(key) {
+  const u = new URL(location.href);
+  if (key === 'his') u.searchParams.delete('b'); else u.searchParams.set('b', key);
+  history.replaceState(null, '', u.toString());
 }
 
 /* ---------------- selection ---------------- */
@@ -415,7 +528,7 @@ const CMP_ROWS = [
   { label: 'مؤشر الظهير', get: (p) => p.i2.toFixed(3) },
 ];
 
-function initCompare() {
+function populateCompare() {
   const opts = records
     .slice()
     .sort((a, b) => a.feature.properties.n.localeCompare(b.feature.properties.n, 'ar'))
@@ -425,7 +538,11 @@ function initCompare() {
     }).join('');
   el('cmp-a').innerHTML = '<option value="">اختر قرية</option>' + opts;
   el('cmp-b').innerHTML = '<option value="">اختر قرية</option>' + opts;
+  el('cmp-body').hidden = true;
+  el('cmp-note').hidden = false;
+}
 
+function initCompare() {
   const render = () => {
     const a = records.find((r) => `${r.feature.properties.n}|${r.feature.properties.m}` === el('cmp-a').value);
     const b = records.find((r) => `${r.feature.properties.n}|${r.feature.properties.m}` === el('cmp-b').value);
@@ -498,17 +615,20 @@ function renderAll() {
 }
 
 async function boot() {
-  const [geo, context, ringsGeo, roadsGeo, indGeo] = await Promise.all([
-    fetch('data/villages.geojson').then((r) => r.json()),
-    fetch('data/study_area.json').then((r) => r.json()),
-    fetch('data/rings.json').then((r) => r.json()).catch(() => null),
+  const [hisVillages, gadmVillages, hisBundle, gadmBundle, roadsGeo, indGeo] = await Promise.all([
+    fetch(BOUNDARIES.his.villages).then((r) => r.json()),
+    fetch(BOUNDARIES.gadm.villages).then((r) => r.json()),
+    fetch(BOUNDARIES.his.file).then((r) => r.json()),
+    fetch(BOUNDARIES.gadm.file).then((r) => r.json()),
     fetch('data/roads.json').then((r) => r.json()).catch(() => null),
     fetch('data/industrial.json').then((r) => r.json()).catch(() => null),
   ]);
 
-  features = geo.features;
-  context.rings = ringsGeo;
-  initMap(geo, context);
+  versions.his = buildVersion('his', hisVillages, hisBundle);
+  versions.gadm = buildVersion('gadm', gadmVillages, gadmBundle);
+  activeKey = readBoundaryFromUrl();
+
+  initMapShell();
   if (typeof Chart !== 'undefined') {
     initCharts();
   } else {
@@ -517,20 +637,15 @@ async function boot() {
   initSearch();
   initCompare();
 
-  const districts = [...new Set(features.map((f) => f.properties.m))].sort((a, b) => a.localeCompare(b, 'ar'));
-  el('district').insertAdjacentHTML('beforeend', districts.map((d) => `<option value="${d}">${d}</option>`).join(''));
-
-  const slider = el('distance');
-  const maxD = Math.ceil(Math.max(...features.map((f) => f.properties.d)));
-  slider.max = String(maxD);
-  slider.value = String(maxD);
-  state.maxDist = maxD;
-  el('distance-out').textContent = maxD + ' كم';
+  document.querySelectorAll('[data-boundary]').forEach((btn) => {
+    btn.addEventListener('click', () => { if (btn.dataset.boundary !== activeKey) activateBoundary(btn.dataset.boundary); });
+  });
 
   document.querySelectorAll('[data-class]').forEach((btn) => {
     btn.addEventListener('click', () => setClassActive(btn.dataset.class, !state.active.has(btn.dataset.class)));
   });
 
+  const slider = el('distance');
   slider.addEventListener('input', () => {
     state.maxDist = Number(slider.value);
     el('distance-out').textContent = num(state.maxDist) + ' كم';
@@ -545,6 +660,11 @@ async function boot() {
       state.sort = state.sort.key === key ? { key, dir: -state.sort.dir } : { key, dir: key === 'n' || key === 'm' || key === 'c' ? 1 : -1 };
       renderAll();
     });
+  });
+
+  el('fit-villages').addEventListener('click', () => {
+    const near = features.filter((f) => f.properties.d <= 15);
+    map.fitBounds(L.geoJSON(near.length ? near : features).getBounds(), { padding: [24, 24], maxZoom: 11 });
   });
 
   if (roadsGeo || indGeo) {
@@ -575,7 +695,7 @@ async function boot() {
 
   el('download-csv').addEventListener('click', downloadCsv);
 
-  renderAll();
+  activateBoundary(activeKey);
 }
 
 boot().catch((err) => {
