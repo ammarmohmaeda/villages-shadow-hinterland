@@ -57,10 +57,11 @@
       <div id="map" role="application" aria-label="خريطة القرى"></div>
       <button type="button" class="map-btn" id="fit-villages">عرض القرى</button>
     </div>
-    <p class="map-note">الأشكال على الخريطة هي حدود القرى نفسها وليست نقاطًا، ولون كل شكل هو فئته.</p>
+    <p class="map-note">الأشكال على الخريطة هي حدود القرى نفسها وليست نقاطًا، ولون كل شكل هو فئته. والنطاقات الخمسة تُقاس من حدود محافظة القاهرة ومتساوية العرض في كل الاتجاهات؛ والجانب الشرقي الخالي صحراء بلا قرى، وليس نطاقًا ناقصًا. اضغط على أي نطاق لعرض بياناته.</p>
 
     <div class="legend" aria-label="مفتاح الخريطة">
       <p class="legend-title">مفتاح الخريطة</p>
+      <p class="legend-sub">تصنيف القرية (CLASS_IX) — طابع القرية نفسه</p>
       <ul>
         <li><button class="legend-item" data-class="ظل" aria-pressed="true"><span class="swatch swatch-shadow"></span>قرى الظل <b data-count="ظل">0</b></button></li>
         <li><button class="legend-item" data-class="ظهير" aria-pressed="true"><span class="swatch swatch-hinter"></span>قرى الظهير <b data-count="ظهير">0</b></button></li>
@@ -68,6 +69,15 @@
         <li class="legend-static"><span class="swatch swatch-band"></span>حدود نطاق 20 كم</li>
       </ul>
       <p class="legend-note">اضغط على أي فئة لإظهارها أو إخفائها.</p>
+      <p class="legend-title legend-title-2">نطاق المسافة عن حدود القاهرة (ZONE_DIST)</p>
+      <ul class="legend-zones">
+        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظل (0-1 كم)</li>
+        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (1-5 كم)</li>
+        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (5-10 كم)</li>
+        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (10-15 كم)</li>
+        <li class="legend-static"><span class="swatch swatch-zone"></span>كرة الظهير (15-20 كم)</li>
+      </ul>
+      <p class="legend-note">الخطوط المتقطعة على الخريطة تفصل هذه النطاقات الخمسة.</p>
       <p class="legend-title legend-title-2">طبقات مساعدة</p>
       <ul class="legend-layers">
         <li><label><input type="checkbox" id="layer-roads"> <span class="swatch swatch-road"></span>الطرق الرئيسية (سريع / رئيسي)</label></li>
@@ -128,7 +138,7 @@
       <p class="empty" id="details-empty">اختر قرية من الخريطة أو من نتائج البحث أو من الجدول لعرض بياناتها.</p>
       <div id="details-body" hidden>
         <p class="details-name" id="d-name">—</p>
-        <p class="details-class"><span class="swatch" id="d-swatch"></span><span id="d-class">—</span><span class="details-district" id="d-district"></span></p>
+        <p class="details-class"><span class="swatch" id="d-swatch"></span><span class="details-lab">تصنيف القرية (CLASS_IX):</span> <span id="d-class">—</span><span class="details-district" id="d-district"></span></p>
 
         <div class="indices" aria-label="قيم المؤشرين">
           <p class="indices-title">لماذا هذه الفئة؟</p>
@@ -146,6 +156,7 @@
         </div>
 
         <dl class="details-grid">
+          <div><dt>نطاق المسافة (ZONE_DIST)</dt><dd id="d-zone">—</dd></div>
           <div><dt>السكان التقديري</dt><dd id="d-pop">—</dd></div>
           <div><dt>المساحة</dt><dd id="d-area">—</dd></div>
           <div><dt>الكثافة</dt><dd id="d-dens">—</dd></div>
@@ -241,7 +252,7 @@
     <article>
       <h3>القاعدة</h3>
       <p>
-        التصنيف مؤشر بديل (proxy) مبني على الغطاء الأرضي والمسافة عن المدينة، وليس مسحًا ميدانيًا لحركة السكان اليومية إلى العمل ولا لنطاق الخدمات الذي تستخدمه القرية.
+        نطاق المسافة (ZONE_DIST) هو بعد القرية عن حدود محافظة القاهرة، وتصنيف القرية (CLASS_IX) هو طابع القرية نفسه من تحليل الظل والظهير، وليس المسافة وحدها. التصنيف مؤشر بديل (proxy) مبني على الغطاء الأرضي والمسافة عن المدينة، وليس مسحًا ميدانيًا لحركة السكان اليومية إلى العمل ولا لنطاق الخدمات الذي تستخدمه القرية.
       </p>
       <p>
         صُنّفت كل قرية بمؤشرين: مؤشر الظل = 0.5 × (نسبة المباني داخل القرية ÷ 100) + 0.5 × (1 − البعد عن وسط القاهرة ÷ 25)،
