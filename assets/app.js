@@ -13,7 +13,7 @@ const RING_COLORS = {
 };
 const BOUNDARIES = {
   his:  { key: 'his',  label: 'حدود مخصصة',   long: 'الطبقة المرفقة (cairo_gov_his)', file: 'data/v_his.json',  villages: 'data/villages_his.geojson' },
-  gadm: { key: 'gadm', label: 'حدود GADM 4.1', long: 'GADM 4.1 (المستوى الأول)',       file: 'data/v_gadm.json', villages: 'data/villages_gadm.geojson' },
+  gb:   { key: 'gb',   label: 'حدود geoBoundaries', long: 'geoBoundaries ADM1 (EG-C)', file: 'data/v_gb.json',   villages: 'data/villages_gb.geojson' },
 };
 const versions = {};
 let activeKey = 'his';
@@ -169,9 +169,14 @@ function updateScope(bundle) {
   const set = (id, v) => { const n = el(id); if (n) n.textContent = v; };
   set('scope-area', dec(s.ring_area) + ' كم²');
   set('scope-units', num(s.nvill));
-  set('scope-inside', num(s.ninside));
-  set('scope-area-lbl', 'مساحة الحلقة (خارج ' + (bundle.key === 'his' ? 'حدود الطبقة' : 'حدود GADM 4.1') + ')');
-  set('scope-inside-lbl', 'وحدات داخل الحدود (مستبعدة)');
+  set('scope-area-lbl', 'مساحة الحلقة (خارج ' + (bundle.key === 'his' ? 'حدود الطبقة' : 'حدود geoBoundaries') + ')');
+  if (bundle.key === 'his') {
+    set('scope-inside-lbl', 'وحدات داخل الحدود (مستبعدة)');
+    set('scope-inside', num(s.ninside));
+  } else {
+    set('scope-inside-lbl', 'وحدات خارج نطاق 20 كم (مستبعدة)');
+    set('scope-inside', num(s.nout));
+  }
   const p = el('scope-text');
   if (p) {
     p.innerHTML = 'النطاق التحليلي هو <strong>الحلقة المحيطة بمحافظة القاهرة بعرض 20 كم خارج حدودها</strong>، ولا تدخل المحافظة نفسها في التحليل. '
@@ -225,11 +230,22 @@ function activateBoundary(key, opts = {}) {
   renderAll();
   updateScope(next.bundle);
   updateUrl(key);
+  const attr = document.querySelector('.leaflet-control-attribution');
+  if (attr) {
+    attr.querySelectorAll('.boundary-credit').forEach((n) => n.remove());
+    if (next.bundle.attribution) {
+      const s = document.createElement('span');
+      s.className = 'boundary-credit';
+      s.innerHTML = ' | <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries</a> (ODbL 1.0)';
+      attr.appendChild(s);
+    }
+  }
   if (opts.fit !== false) fitToBand(key);
 }
 
 function readBoundaryFromUrl() {
-  const k = new URLSearchParams(location.search).get('b');
+  let k = new URLSearchParams(location.search).get('b');
+  if (k === 'gadm') k = 'gb';   // old links keep working after the boundary change
   return Object.prototype.hasOwnProperty.call(BOUNDARIES, k) ? k : 'his';
 }
 
@@ -615,17 +631,17 @@ function renderAll() {
 }
 
 async function boot() {
-  const [hisVillages, gadmVillages, hisBundle, gadmBundle, roadsGeo, indGeo] = await Promise.all([
+  const [hisVillages, gbVillages, hisBundle, gbBundle, roadsGeo, indGeo] = await Promise.all([
     fetch(BOUNDARIES.his.villages).then((r) => r.json()),
-    fetch(BOUNDARIES.gadm.villages).then((r) => r.json()),
+    fetch(BOUNDARIES.gb.villages).then((r) => r.json()),
     fetch(BOUNDARIES.his.file).then((r) => r.json()),
-    fetch(BOUNDARIES.gadm.file).then((r) => r.json()),
+    fetch(BOUNDARIES.gb.file).then((r) => r.json()),
     fetch('data/roads.json').then((r) => r.json()).catch(() => null),
     fetch('data/industrial.json').then((r) => r.json()).catch(() => null),
   ]);
 
   versions.his = buildVersion('his', hisVillages, hisBundle);
-  versions.gadm = buildVersion('gadm', gadmVillages, gadmBundle);
+  versions.gb = buildVersion('gb', gbVillages, gbBundle);
   activeKey = readBoundaryFromUrl();
 
   initMapShell();
@@ -700,5 +716,6 @@ async function boot() {
 
 boot().catch((err) => {
   el('status').textContent = 'تعذر تحميل بيانات القرى. تأكد من وجود مجلد data بجانب ملف index.html.';
+  document.title='ERR: '+((err&&(err.stack||err.message))||String(err));
   console.error(err);
 });
